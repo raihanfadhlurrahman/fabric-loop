@@ -3,9 +3,9 @@ generator client {
 }
 
 datasource db {
-  // Untuk lokal MVP: sqlite. Untuk Neon PostgreSQL: ubah ke "postgresql" & tambahkan directUrl = env("DIRECT_URL")
-  provider = "sqlite"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 model User {

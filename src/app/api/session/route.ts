@@ -1,13 +1,15 @@
 import { NextResponse } from "next/server";
+import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
-import { SESSION_COOKIE_NAME } from "@/lib/session";
+import { SESSION_COOKIE_NAME, signSessionToken } from "@/lib/session";
 
 const ALLOWED_REGISTER_ROLES = new Set(["SUPPLIER", "ARTISAN", "CONSUMER"]);
 
 function attachSessionCookie(res: NextResponse, userId: string) {
-  res.cookies.set(SESSION_COOKIE_NAME, userId, {
+  res.cookies.set(SESSION_COOKIE_NAME, signSessionToken(userId), {
     httpOnly: true,
     sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
     path: "/",
     maxAge: 60 * 60 * 24 * 7, // 7 hari
   });
@@ -50,7 +52,18 @@ export async function POST(req: Request) {
 
       if (!user) {
         return NextResponse.json(
-          { error: "Email belum terdaftar di Fabric Loop." },
+          { error: "Email atau kata sandi salah." },
+          { status: 401 }
+        );
+      }
+
+      const isValidPassword = user.passwordHash.startsWith("mvp:")
+        ? user.passwordHash === `mvp:${password}`
+        : await bcrypt.compare(password, user.passwordHash);
+
+      if (!isValidPassword) {
+        return NextResponse.json(
+          { error: "Email atau kata sandi salah." },
           { status: 401 }
         );
       }
@@ -80,7 +93,15 @@ export async function POST(req: Request) {
         );
       }
 
-      const normalizedRole = role && ALLOWED_REGISTER_ROLES.has(role) ? role : "CONSUMER";
+      if (password.length < 6) {
+        return NextResponse.json(
+          { error: "Kata sandi minimal 6 karakter." },
+          { status: 400 }
+        );
+      }
+
+      const normalizedRole =
+        role && ALLOWED_REGISTER_ROLES.has(role) ? role : "CONSUMER";
       const normalizedEmail = email.trim().toLowerCase();
 
       const existing = await prisma.user.findUnique({
@@ -94,11 +115,13 @@ export async function POST(req: Request) {
         );
       }
 
+      const passwordHash = await bcrypt.hash(password, 10);
+
       const created = await prisma.user.create({
         data: {
           name: name.trim(),
           email: normalizedEmail,
-          passwordHash: `mvp:${password}`,
+          passwordHash,
           role: normalizedRole,
           city: city.trim(),
           phone: phone.trim(),
