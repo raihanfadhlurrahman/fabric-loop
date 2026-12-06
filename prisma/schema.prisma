@@ -1,0 +1,132 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  // Untuk lokal MVP: sqlite. Untuk Neon PostgreSQL: ubah ke "postgresql" & tambahkan directUrl = env("DIRECT_URL")
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         String   @default("CONSUMER") // SUPPLIER | ARTISAN | CONSUMER | ADMIN
+  phone        String
+  city         String
+  address      String?
+  isVerified   Boolean  @default(false)
+  bio          String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @default(now()) @updatedAt
+
+  fabricListings FabricListing[]
+  reworkProducts ReworkProduct[]
+  ordersAsBuyer  Order[]         @relation("BuyerOrders")
+  ordersAsSeller Order[]         @relation("SellerOrders")
+  reviews        Review[]
+}
+
+model FabricListing {
+  id             String   @id @default(cuid())
+  sellerId       String
+  seller         User     @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  title          String
+  fabricType     String   // Denim, Katun, Linen, Polyester, Rayon, Rajut, Tenun, Campuran
+  composition    String   // e.g., "80% Cotton, 20% Linen"
+  color          String
+  widthCm        Int?
+  weightOrLength String   // e.g., "1.5kg" or "10m"
+  unit           String   @default("kg") // kg | m
+  grade          String   // Grade A - Export | Natural Dye | Grade B | Grade C
+  defectNote     String?
+  price          Int      // Rupiah per unit
+  stock          Int
+  ecoImpactKg    Float    @default(2.5)
+  imageUrl       String
+  city           String
+  status         String   @default("ACTIVE") // ACTIVE | INACTIVE | PENDING
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @default(now()) @updatedAt
+
+  orders Order[]
+
+  @@index([fabricType, city, status])
+  @@index([sellerId])
+}
+
+model ReworkProduct {
+  id          String   @id @default(cuid())
+  artisanId   String
+  artisan     User     @relation(fields: [artisanId], references: [id], onDelete: Cascade)
+  title       String
+  category    String   // Jaket, Tas & Tote, Aksesori, Pakaian, Patchwork
+  styleBadge  String   @default("Artisan") // Artisan | Pilihan | Playful | Visual Badge
+  description String
+  materials   String   // e.g., "Upcycled Export Denim & Katun Sisa"
+  size        String   // e.g., "All Size" or "M / L"
+  price       Int
+  stock       Int
+  ecoImpactKg Float    @default(1.8)
+  imageUrl    String
+  city        String
+  isRework    Boolean  @default(true)
+  status      String   @default("ACTIVE") // ACTIVE | INACTIVE | PENDING
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @default(now()) @updatedAt
+
+  orders Order[]
+
+  @@index([category, city, status])
+  @@index([artisanId])
+}
+
+model Order {
+  id              String         @id @default(cuid())
+  buyerId         String?
+  buyer           User?          @relation("BuyerOrders", fields: [buyerId], references: [id])
+  sellerId        String
+  seller          User           @relation("SellerOrders", fields: [sellerId], references: [id])
+  marketplaceType String         // B2B | B2C
+  fabricListingId String?
+  fabricListing   FabricListing? @relation(fields: [fabricListingId], references: [id])
+  reworkProductId String?
+  reworkProduct   ReworkProduct? @relation(fields: [reworkProductId], references: [id])
+  buyerName       String?
+  buyerPhone      String?
+  buyerCity       String?
+  shippingAddress String?
+  quantity        Int
+  unitPrice       Int
+  subtotal        Int
+  platformFee     Int            @default(0)
+  shippingFee     Int            @default(0)
+  total           Int
+  status          String         @default("PENDING") // PENDING | PROCESSING | SHIPPED | COMPLETED | CANCELLED
+  trackingNumber  String?
+  notes           String?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @default(now()) @updatedAt
+
+  reviews Review[]
+
+  @@index([buyerId])
+  @@index([sellerId])
+  @@index([status])
+}
+
+model Review {
+  id         String   @id @default(cuid())
+  orderId    String
+  order      Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  reviewerId String
+  reviewer   User     @relation(fields: [reviewerId], references: [id])
+  rating     Int
+  comment    String?
+  createdAt  DateTime @default(now())
+
+  @@unique([orderId, reviewerId])
+  @@index([orderId])
+}

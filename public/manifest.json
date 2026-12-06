@@ -1,0 +1,18 @@
+{
+  "name": "Fabric Loop — Eco-Circular Textile Marketplace",
+  "short_name": "Fabric Loop",
+  "description": "Marketplace kain sisa produksi (B2B) dan produk hasil rework (B2C) dalam satu ekosistem ekonomi sirkular.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FFFBEB",
+  "theme_color": "#86EFAC",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

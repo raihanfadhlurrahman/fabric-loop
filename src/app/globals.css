@@ -1,0 +1,62 @@
+@import "tailwindcss";
+
+:root {
+  /* Core Brand Palette — Concept 3: Eco-Circular Modern & Vibrant */
+  --color-mint: #86EFAC;
+  --color-terracotta: #FB923C;
+  --color-terracotta-hover: #EA580C;
+  --color-indigo: #4338CA;
+  --color-cream: #FFFBEB;
+
+  /* Supporting & Neutral Palette */
+  --color-sunflower: #FDE047;
+  --color-sage-soft: #D1FAE5;
+  --color-surface-white: #FFFFFF;
+  --color-ink: #111827;
+  --color-ink-muted: #4B5563;
+  --color-verified: #16A34A;
+  --color-border: #E5E7EB;
+
+  /* Artisanal Badge Palette */
+  --badge-artisan: #FBCFE8;
+  --badge-curated: #FEF3C7;
+  --badge-playful: #FEF08A;
+  --badge-visual: #E9D5FF;
+}
+
+@theme inline {
+  --color-mint: var(--color-mint);
+  --color-terracotta: var(--color-terracotta);
+  --color-terracotta-hover: var(--color-terracotta-hover);
+  --color-indigo: var(--color-indigo);
+  --color-cream: var(--color-cream);
+  --color-sunflower: var(--color-sunflower);
+  --color-sage-soft: var(--color-sage-soft);
+  --color-ink: var(--color-ink);
+  --color-ink-muted: var(--color-ink-muted);
+  --color-verified: var(--color-verified);
+  --color-border-subtle: var(--color-border);
+
+  --font-display: "Clash Display", "Space Grotesk", system-ui, sans-serif;
+  --font-sans: "Space Grotesk", system-ui, sans-serif;
+}
+
+body {
+  background-color: var(--color-cream);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+/* Hide scrollbars for horizontal filter chip rows while keeping scrollability */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
