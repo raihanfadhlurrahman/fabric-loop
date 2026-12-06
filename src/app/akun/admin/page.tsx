@@ -35,7 +35,7 @@ export default async function AdminDashboardPage() {
 
   const [users, fabrics, reworks, orders] = await Promise.all([
     prisma.user.findMany({
-      where: { role: { in: ["SUPPLIER", "ARTISAN"] } },
+      where: { role: { in: ["SUPPLIER", "ARTISAN", "CONSUMER"] } },
       select: {
         id: true,
         name: true,
@@ -44,6 +44,15 @@ export default async function AdminDashboardPage() {
         role: true,
         city: true,
         isVerified: true,
+        ordersAsBuyer: {
+          select: {
+            quantity: true,
+            fabricListing: { select: { title: true } },
+            reworkProduct: { select: { title: true } },
+          },
+          orderBy: { createdAt: "desc" },
+          take: 5,
+        },
       },
       orderBy: { createdAt: "asc" },
     }),
@@ -62,7 +71,7 @@ export default async function AdminDashboardPage() {
         reworkProduct: { select: { title: true } },
       },
       orderBy: { createdAt: "desc" },
-      take: 30,
+      take: 50,
     }),
   ]);
 
@@ -71,23 +80,64 @@ export default async function AdminDashboardPage() {
     ["PROCESSING", "SHIPPED", "COMPLETED"].includes(o.status)
   );
 
+  // Hitung Trend Dagangan Terlaris (dari semua pesanan yang tidak dibatalkan)
+  const trendMap = new Map<
+    string,
+    {
+      title: string;
+      type: "B2B" | "B2C";
+      totalQty: number;
+      orderCount: number;
+      totalRevenue: number;
+    }
+  >();
+
+  for (const o of orders) {
+    if (o.status === "CANCELLED") continue;
+    const title =
+      o.fabricListing?.title ?? o.reworkProduct?.title ?? "Item Fabric Loop";
+    const key = `${o.marketplaceType}:${title}`;
+    const existing = trendMap.get(key) ?? {
+      title,
+      type: o.marketplaceType === "B2B" ? "B2B" : "B2C",
+      totalQty: 0,
+      orderCount: 0,
+      totalRevenue: 0,
+    };
+    existing.totalQty += o.quantity;
+    existing.orderCount += 1;
+    existing.totalRevenue += o.total;
+    trendMap.set(key, existing);
+  }
+
+  const trendingItems = Array.from(trendMap.values())
+    .sort((a, b) => b.totalQty - a.totalQty || b.orderCount - a.orderCount)
+    .slice(0, 6);
+
   const cityBreakdown = PILOT_CITIES.map((city) => ({
     city,
     suppliers: users.filter(
-      (u) => u.role === "SUPPLIER" && u.city.toLowerCase().includes(city.toLowerCase())
+      (u) =>
+        u.role === "SUPPLIER" &&
+        u.city.toLowerCase().includes(city.toLowerCase())
     ).length,
     artisans: users.filter(
-      (u) => u.role === "ARTISAN" && u.city.toLowerCase().includes(city.toLowerCase())
+      (u) =>
+        u.role === "ARTISAN" &&
+        u.city.toLowerCase().includes(city.toLowerCase())
     ).length,
     listings:
-      fabrics.filter((f) => f.city.toLowerCase().includes(city.toLowerCase())).length +
-      reworks.filter((r) => r.city.toLowerCase().includes(city.toLowerCase())).length,
+      fabrics.filter((f) => f.city.toLowerCase().includes(city.toLowerCase()))
+        .length +
+      reworks.filter((r) => r.city.toLowerCase().includes(city.toLowerCase()))
+        .length,
   }));
 
   const kpis = {
     activeSuppliers: users.filter((u) => u.role === "SUPPLIER").length,
     activeFabrics: fabrics.filter((f) => f.status === "ACTIVE").length,
     activeArtisans: users.filter((u) => u.role === "ARTISAN").length,
+    consumerCount: users.filter((u) => u.role === "CONSUMER").length,
     conversionRate:
       orders.length > 0 ? (completedOrders.length / orders.length) * 100 : 0,
     materialVolumeSold: validOrders
@@ -98,7 +148,22 @@ export default async function AdminDashboardPage() {
       .filter((o) => o.marketplaceType === "B2C")
       .reduce((sum, o) => sum + o.quantity, 0),
     cityBreakdown,
+    trendingItems,
   };
+
+  const initialUsers = users.map((u) => ({
+    id: u.id,
+    name: u.name,
+    email: u.email,
+    phone: u.phone,
+    role: u.role,
+    city: u.city,
+    isVerified: u.isVerified,
+    purchasedSummary: u.ordersAsBuyer.map(
+      (o) =>
+        `${o.fabricListing?.title ?? o.reworkProduct?.title ?? "Item"} (${o.quantity})`
+    ),
+  }));
 
   const initialListings = [
     ...fabrics.map((f) => ({
@@ -136,7 +201,7 @@ export default async function AdminDashboardPage() {
         <Suspense fallback={null}>
           <AdminDashboardClient
             kpis={kpis}
-            initialUsers={users}
+            initialUsers={initialUsers}
             initialListings={initialListings}
             initialOrders={initialOrders}
           />

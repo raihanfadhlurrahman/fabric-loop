@@ -119,6 +119,43 @@ export async function PATCH(req: Request) {
       return NextResponse.json({ order: updated });
     }
 
+    if (action === "deleteUser") {
+      const { userId } = body as { userId?: string };
+      if (!userId) {
+        return NextResponse.json({ error: "ID akun tidak valid." }, { status: 400 });
+      }
+      if (userId === sessionUser.id) {
+        return NextResponse.json(
+          { error: "Tidak dapat menghapus akun Admin sendiri." },
+          { status: 400 }
+        );
+      }
+
+      const target = await prisma.user.findUnique({
+        where: { id: userId },
+        select: { id: true, role: true, name: true },
+      });
+      if (!target) {
+        return NextResponse.json({ error: "Akun tidak ditemukan." }, { status: 404 });
+      }
+      if (target.role === "ADMIN") {
+        return NextResponse.json(
+          { error: "Akun Admin tidak dapat dihapus." },
+          { status: 403 }
+        );
+      }
+
+      await prisma.$transaction(async (tx) => {
+        await tx.review.deleteMany({ where: { reviewerId: userId } });
+        await tx.order.deleteMany({
+          where: { OR: [{ buyerId: userId }, { sellerId: userId }] },
+        });
+        await tx.user.delete({ where: { id: userId } });
+      });
+
+      return NextResponse.json({ ok: true, deletedName: target.name });
+    }
+
     return NextResponse.json({ error: "Aksi tidak dikenali." }, { status: 400 });
   } catch (err) {
     console.error("Admin API error:", err);

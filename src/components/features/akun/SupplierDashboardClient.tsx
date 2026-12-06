@@ -15,6 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { formatRupiah } from "@/lib/format";
+import { ImageUploadField } from "@/components/ui/ImageUploadField";
 
 export interface SupplierFabricItem {
   id: string;
@@ -197,6 +198,7 @@ export function SupplierDashboardClient({
         price: editTarget.price,
         stock: editTarget.stock,
         defectNote: editTarget.defectNote,
+        imageUrl: editTarget.imageUrl,
       },
       `Perubahan pada "${editTarget.title}" berhasil disimpan.`
     );
@@ -604,32 +606,24 @@ export function SupplierDashboardClient({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5">
-            <div>
-              <label className="block text-[12px] font-bold mb-1">
-                Kota Asal *
-              </label>
-              <input
-                type="text"
-                required
-                value={city}
-                onChange={(e) => setCity(e.target.value)}
-                className="w-full rounded-[12px] border border-[var(--color-border)] px-3 py-2 text-[13px]"
-              />
-            </div>
-            <div>
-              <label className="block text-[12px] font-bold mb-1">
-                URL Foto (Opsional)
-              </label>
-              <input
-                type="text"
-                value={imageUrl}
-                onChange={(e) => setImageUrl(e.target.value)}
-                placeholder="https://..."
-                className="w-full rounded-[12px] border border-[var(--color-border)] px-3 py-2 text-[13px]"
-              />
-            </div>
+          <div>
+            <label className="block text-[12px] font-bold mb-1">
+              Kota Asal *
+            </label>
+            <input
+              type="text"
+              required
+              value={city}
+              onChange={(e) => setCity(e.target.value)}
+              className="w-full rounded-[12px] border border-[var(--color-border)] px-3 py-2 text-[13px]"
+            />
           </div>
+
+          <ImageUploadField
+            label="Foto Kain Sisa"
+            value={imageUrl}
+            onChange={setImageUrl}
+          />
 
           <div>
             <label className="block text-[12px] font-bold mb-1">
@@ -820,6 +814,14 @@ export function SupplierDashboardClient({
                 ))}
               </select>
             </div>
+
+            <ImageUploadField
+              label="Foto Kain Sisa"
+              value={editTarget.imageUrl}
+              onChange={(url) =>
+                setEditTarget({ ...editTarget, imageUrl: url })
+              }
+            />
 
             <div>
               <label className="block text-[11px] font-bold mb-1">

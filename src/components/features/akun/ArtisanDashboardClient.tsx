@@ -17,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 import { formatRupiah } from "@/lib/format";
+import { ImageUploadField } from "@/components/ui/ImageUploadField";
 
 export interface ArtisanReworkItem {
   id: string;
@@ -29,6 +30,7 @@ export interface ArtisanReworkItem {
   stock: number;
   ecoImpactKg: number;
   status: string;
+  imageUrl: string;
 }
 
 export interface ArtisanOrderItem {
@@ -102,6 +104,7 @@ export function ArtisanDashboardClient({
   const [stock, setStock] = useState("3");
   const [ecoImpactKg, setEcoImpactKg] = useState("1.8");
   const [description, setDescription] = useState("");
+  const [imageUrl, setImageUrl] = useState("");
 
   // Edit & Delete Modals
   const [editTarget, setEditTarget] = useState<ArtisanReworkItem | null>(null);
@@ -127,6 +130,7 @@ export function ArtisanDashboardClient({
           stock,
           ecoImpactKg,
           description,
+          imageUrl,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -137,6 +141,7 @@ export function ArtisanDashboardClient({
       setMaterials("");
       setPrice("");
       setDescription("");
+      setImageUrl("");
       setTab("karya");
       setNotice(`Karya "${data.rework.title}" berhasil disimpan ke etalase.`);
       router.refresh();
@@ -186,6 +191,7 @@ export function ArtisanDashboardClient({
         size: editTarget.size,
         price: editTarget.price,
         stock: editTarget.stock,
+        imageUrl: editTarget.imageUrl,
       },
       `Perubahan pada "${editTarget.title}" berhasil disimpan.`
     );
@@ -582,6 +588,12 @@ export function ArtisanDashboardClient({
             />
           </div>
 
+          <ImageUploadField
+            label="Foto Karya Rework"
+            value={imageUrl}
+            onChange={setImageUrl}
+          />
+
           <div>
             <label className="block text-[12px] font-bold mb-1">
               Deskripsi Karya
@@ -807,6 +819,14 @@ export function ArtisanDashboardClient({
                 />
               </div>
             </div>
+
+            <ImageUploadField
+              label="Foto Karya Rework"
+              value={editTarget.imageUrl}
+              onChange={(url) =>
+                setEditTarget({ ...editTarget, imageUrl: url })
+              }
+            />
 
             <div>
               <label className="block text-[11px] font-bold mb-1">

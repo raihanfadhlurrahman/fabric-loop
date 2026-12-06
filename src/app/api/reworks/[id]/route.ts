@@ -38,6 +38,7 @@ export async function PATCH(
         ...(body.stock !== undefined ? { stock: Math.max(0, Number(body.stock)) } : {}),
         ...(body.ecoImpactKg !== undefined ? { ecoImpactKg: Number(body.ecoImpactKg) } : {}),
         ...(body.description !== undefined ? { description: String(body.description).trim() } : {}),
+        ...(body.imageUrl !== undefined ? { imageUrl: String(body.imageUrl).trim() } : {}),
         ...(body.status !== undefined
           ? { status: body.status === "INACTIVE" ? "INACTIVE" : "ACTIVE" }
           : {}),

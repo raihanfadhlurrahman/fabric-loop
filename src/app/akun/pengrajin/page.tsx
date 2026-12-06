@@ -68,6 +68,7 @@ export default async function ArtisanDashboardPage() {
             stock: r.stock,
             ecoImpactKg: r.ecoImpactKg,
             status: r.status,
+            imageUrl: r.imageUrl,
           }))}
           initialOrders={orders.map((o) => ({
             id: o.id,

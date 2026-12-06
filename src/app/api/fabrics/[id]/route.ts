@@ -41,6 +41,7 @@ export async function PATCH(
         ...(body.unit !== undefined ? { unit: body.unit === "m" ? "m" : "kg" } : {}),
         ...(body.stock !== undefined ? { stock: Math.max(0, Number(body.stock)) } : {}),
         ...(body.city !== undefined ? { city: String(body.city).trim() } : {}),
+        ...(body.imageUrl !== undefined ? { imageUrl: String(body.imageUrl).trim() } : {}),
         ...(body.status !== undefined
           ? { status: body.status === "INACTIVE" ? "INACTIVE" : "ACTIVE" }
           : {}),

@@ -13,6 +13,8 @@ import {
   Phone,
   Search,
   Shield,
+  Trash2,
+  TrendingUp,
   XCircle,
 } from "lucide-react";
 import { formatRupiah } from "@/lib/format";
@@ -25,6 +27,7 @@ export interface AdminUserRow {
   role: string;
   city: string;
   isVerified: boolean;
+  purchasedSummary?: string[];
 }
 
 export interface AdminListingRow {
@@ -53,15 +56,25 @@ export interface AdminCityMetric {
   listings: number;
 }
 
+export interface AdminTrendingItem {
+  title: string;
+  type: "B2B" | "B2C";
+  totalQty: number;
+  orderCount: number;
+  totalRevenue: number;
+}
+
 export interface AdminKpiMetrics {
   activeSuppliers: number;
   activeFabrics: number;
   activeArtisans: number;
+  consumerCount: number;
   conversionRate: number;
   materialVolumeSold: number;
   gmv: number;
   reworkSold: number;
   cityBreakdown: AdminCityMetric[];
+  trendingItems: AdminTrendingItem[];
 }
 
 interface AdminDashboardClientProps {
@@ -143,7 +156,7 @@ export function AdminDashboardClient({
   }, [initialOrders]);
   const [search, setSearch] = useState("");
   const [verifyFilter, setVerifyFilter] = useState<
-    "ALL" | "UNVERIFIED" | "VERIFIED"
+    "ALL" | "UNVERIFIED" | "VERIFIED" | "CONSUMER"
   >("ALL");
   const [listingFilter, setListingFilter] = useState<"ALL" | "B2B" | "B2C">(
     "ALL"
@@ -151,6 +164,8 @@ export function AdminDashboardClient({
   const [orderStatusFilter, setOrderStatusFilter] = useState<string>("ALL");
   const [rejectModalTarget, setRejectModalTarget] =
     useState<AdminListingRow | null>(null);
+  const [deleteUserTarget, setDeleteUserTarget] =
+    useState<AdminUserRow | null>(null);
   const [rejectReason, setRejectReason] = useState(REJECT_REASONS[0]);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -270,7 +285,11 @@ export function AdminDashboardClient({
   const visibleUsers = users.filter((u) => {
     const matchFilter =
       verifyFilter === "ALL" ||
-      (verifyFilter === "VERIFIED" ? u.isVerified : !u.isVerified);
+      (verifyFilter === "CONSUMER"
+        ? u.role === "CONSUMER"
+        : verifyFilter === "VERIFIED"
+        ? u.isVerified && u.role !== "CONSUMER"
+        : !u.isVerified && u.role !== "CONSUMER");
     const matchSearch =
       !q ||
       u.name.toLowerCase().includes(q) ||
@@ -278,6 +297,33 @@ export function AdminDashboardClient({
       u.email.toLowerCase().includes(q);
     return matchFilter && matchSearch;
   });
+
+  async function handleDeleteUser() {
+    if (!deleteUserTarget) return;
+    setSaving(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/admin", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "deleteUser",
+          userId: deleteUserTarget.id,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Gagal menghapus akun.");
+
+      setUsers((prev) => prev.filter((u) => u.id !== deleteUserTarget.id));
+      setNotice(`Akun "${deleteUserTarget.name}" telah dihapus permanen.`);
+      setDeleteUserTarget(null);
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Terjadi kesalahan.");
+    } finally {
+      setSaving(false);
+    }
+  }
 
   const visibleListings = listings.filter((l) => {
     const matchType = listingFilter === "ALL" || l.type === listingFilter;
@@ -425,24 +471,30 @@ export function AdminDashboardClient({
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-2 text-center">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
               <div className="rounded-[12px] bg-[var(--color-sage-soft)]/55 p-2.5">
                 <p className="font-display text-[18px] font-bold">
                   {kpis.activeSuppliers}
                 </p>
-                <p className="text-[10px] font-semibold">Pemasok Aktif</p>
+                <p className="text-[10px] font-semibold">Pemasok</p>
+              </div>
+              <div className="rounded-[12px] bg-[var(--badge-artisan)]/55 p-2.5">
+                <p className="font-display text-[18px] font-bold">
+                  {kpis.activeArtisans}
+                </p>
+                <p className="text-[10px] font-semibold">Pengrajin</p>
+              </div>
+              <div className="rounded-[12px] bg-[var(--badge-curated)] p-2.5">
+                <p className="font-display text-[18px] font-bold">
+                  {kpis.consumerCount}
+                </p>
+                <p className="text-[10px] font-semibold">Konsumen</p>
               </div>
               <div className="rounded-[12px] bg-[var(--color-sage-soft)]/55 p-2.5">
                 <p className="font-display text-[18px] font-bold">
                   {kpis.activeFabrics}
                 </p>
                 <p className="text-[10px] font-semibold">Listing Kain</p>
-              </div>
-              <div className="rounded-[12px] bg-[var(--badge-artisan)]/55 p-2.5">
-                <p className="font-display text-[18px] font-bold">
-                  {kpis.activeArtisans}
-                </p>
-                <p className="text-[10px] font-semibold">Pengrajin Aktif</p>
               </div>
             </div>
 
@@ -464,6 +516,48 @@ export function AdminDashboardClient({
                 </p>
               </div>
             </div>
+          </section>
+
+          {/* Trend Dagangan Paling Laku */}
+          <section className="rounded-[18px] bg-white border border-[var(--color-border)] p-4 space-y-2.5">
+            <div className="flex items-center gap-1.5">
+              <TrendingUp className="w-4 h-4 text-[var(--color-terracotta-hover)]" />
+              <h3 className="font-display text-[15px] font-bold">
+                Trend Dagangan Paling Laku
+              </h3>
+            </div>
+            {kpis.trendingItems.length === 0 ? (
+              <p className="text-[12px] text-[var(--color-ink-muted)]">
+                Belum ada data pembelian untuk dianalisis.
+              </p>
+            ) : (
+              <div className="divide-y divide-[var(--color-border)]">
+                {kpis.trendingItems.map((item, idx) => (
+                  <div
+                    key={`${item.type}-${item.title}`}
+                    className="py-2 flex items-center justify-between gap-2 text-[12px]"
+                  >
+                    <div className="min-w-0">
+                      <span className="font-bold text-[var(--color-indigo)] mr-1.5">
+                        #{idx + 1}
+                      </span>
+                      <span className="font-bold">{item.title}</span>
+                      <span className="ml-1.5 rounded-full bg-[var(--color-cream)] border border-[var(--color-border)] px-2 py-0.5 text-[9px] font-bold">
+                        {item.type === "B2B" ? "Kain Sisa" : "Karya Rework"}
+                      </span>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <p className="font-bold tabular-nums">
+                        {item.totalQty} terjual ({item.orderCount}x)
+                      </p>
+                      <p className="text-[10px] text-[var(--color-ink-muted)] tabular-nums">
+                        {formatRupiah(item.totalRevenue)}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </section>
 
           {/* Breakdown per Wilayah Pilot */}
@@ -518,6 +612,7 @@ export function AdminDashboardClient({
                 { key: "ALL", label: "Semua" },
                 { key: "UNVERIFIED", label: "Belum Verifikasi" },
                 { key: "VERIFIED", label: "Terverifikasi ✓" },
+                { key: "CONSUMER", label: "Konsumen" },
               ] as const
             ).map((f) => (
               <button
@@ -558,19 +653,37 @@ export function AdminDashboardClient({
                       {u.role} · {u.city}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    disabled={saving}
-                    onClick={() => toggleVerify(u)}
-                    className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-bold transition disabled:opacity-50 ${
-                      u.isVerified
-                        ? "border border-[var(--color-border)] text-[var(--color-ink-muted)]"
-                        : "bg-[var(--color-mint)] border border-[var(--color-ink)] text-[var(--color-ink)]"
-                    }`}
-                  >
-                    {u.isVerified ? "Batalkan ✓" : "Verifikasi ✓"}
-                  </button>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {u.role !== "CONSUMER" && (
+                      <button
+                        type="button"
+                        disabled={saving}
+                        onClick={() => toggleVerify(u)}
+                        className={`rounded-full px-3 py-1 text-[11px] font-bold transition disabled:opacity-50 ${
+                          u.isVerified
+                            ? "border border-[var(--color-border)] text-[var(--color-ink-muted)]"
+                            : "bg-[var(--color-mint)] border border-[var(--color-ink)] text-[var(--color-ink)]"
+                        }`}
+                      >
+                        {u.isVerified ? "Batalkan ✓" : "Verifikasi ✓"}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() => setDeleteUserTarget(u)}
+                      className="rounded-full border border-[#EF4444]/40 text-[#991B1B] p-1.5 hover:bg-[#FEE2E2] transition disabled:opacity-50"
+                      aria-label={`Hapus akun ${u.name}`}
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
+                {u.purchasedSummary && u.purchasedSummary.length > 0 && (
+                  <p className="text-[11px] text-[var(--color-ink)] bg-[var(--badge-curated)]/70 rounded-[10px] px-2.5 py-1.5">
+                    <strong>Pernah dibeli:</strong> {u.purchasedSummary.join(", ")}
+                  </p>
+                )}
                 <div className="text-[11px] text-[var(--color-ink-muted)] bg-[var(--color-cream)] rounded-[10px] px-2.5 py-1.5 flex items-center justify-between gap-2">
                   <span className="truncate">{u.email}</span>
                   <span className="inline-flex items-center gap-1 font-semibold shrink-0">
@@ -762,6 +875,41 @@ export function AdminDashboardClient({
             </div>
           )}
         </section>
+      )}
+
+      {/* Modal Konfirmasi Hapus Akun */}
+      {deleteUserTarget && (
+        <div className="fixed inset-0 z-50 bg-black/45 flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div className="w-full max-w-[400px] bg-[var(--color-cream)] rounded-t-[24px] sm:rounded-[24px] p-5 space-y-3 border-t sm:border border-[var(--color-ink)]/15">
+            <h3 className="font-display text-[17px] font-bold">
+              Hapus Akun Pengguna?
+            </h3>
+            <p className="text-[13px] text-[var(--color-ink-muted)]">
+              Yakin ingin menghapus akun{" "}
+              <strong className="text-[var(--color-ink)]">
+                {deleteUserTarget.name}
+              </strong>{" "}
+              ({deleteUserTarget.role}) beserta seluruh listing dan riwayat pesanannya?
+            </p>
+            <div className="flex gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setDeleteUserTarget(null)}
+                className="flex-1 rounded-full border border-[var(--color-border)] bg-white py-2 text-[12px] font-bold"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={saving}
+                onClick={handleDeleteUser}
+                className="flex-1 rounded-full bg-[#DC2626] text-white py-2 text-[12px] font-bold disabled:opacity-50"
+              >
+                {saving ? "Menghapus..." : "Ya, Hapus Akun"}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* Modal Alasan Penonaktifan Listing */}
