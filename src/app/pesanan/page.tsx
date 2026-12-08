@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, Lock } from "lucide-react";
-import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/session";
+import { getOrdersForUser } from "@/services/order.service";
 import { TopAppBar } from "@/components/layout/TopAppBar";
 import { BottomNavBar } from "@/components/layout/BottomNavBar";
 import { OrdersClient } from "@/components/features/pesanan/OrdersClient";
@@ -49,47 +49,7 @@ export default async function OrdersPage({
     );
   }
 
-  const whereClause =
-    sessionUser.role === "ADMIN"
-      ? {}
-      : {
-          OR: [{ buyerId: sessionUser.id }, { sellerId: sessionUser.id }],
-        };
-
-  const orders = await prisma.order.findMany({
-    where: whereClause,
-    include: {
-      seller: { select: { id: true, name: true, city: true } },
-      fabricListing: { select: { title: true, unit: true } },
-      reworkProduct: { select: { title: true } },
-      reviews: {
-        where: { reviewerId: sessionUser.id },
-        select: { rating: true },
-        take: 1,
-      },
-    },
-    orderBy: { createdAt: "desc" },
-    take: 30,
-  });
-
-  const initialOrders = orders.map((order) => ({
-    id: order.id,
-    marketplaceType: order.marketplaceType,
-    title:
-      order.fabricListing?.title ??
-      order.reworkProduct?.title ??
-      "Item Fabric Loop",
-    unit: order.fabricListing?.unit ?? "pcs",
-    sellerId: order.seller.id,
-    sellerName: order.seller.name,
-    sellerCity: order.seller.city,
-    buyerId: order.buyerId,
-    quantity: order.quantity,
-    total: order.total,
-    status: order.status,
-    notes: order.notes,
-    existingRating: order.reviews[0]?.rating ?? null,
-  }));
+  const initialOrders = await getOrdersForUser(sessionUser);
 
   return (
     <div className="min-h-screen flex flex-col">

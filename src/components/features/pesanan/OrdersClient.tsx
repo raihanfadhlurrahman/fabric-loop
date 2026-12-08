@@ -4,52 +4,17 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, Star, Truck } from "lucide-react";
+import { ORDER_STATUS_BADGE } from "@/constants/marketplace";
 import { formatRupiah } from "@/lib/format";
+import type { OrderCardItem } from "@/types";
 
-export interface OrderCardItem {
-  id: string;
-  marketplaceType: string;
-  title: string;
-  unit: string;
-  sellerId: string;
-  sellerName: string;
-  sellerCity: string;
-  buyerId: string | null;
-  quantity: number;
-  total: number;
-  status: string;
-  notes: string | null;
-  existingRating?: number | null;
-}
+export type { OrderCardItem };
 
 interface OrdersClientProps {
   initialOrders: OrderCardItem[];
   created: boolean;
   currentUserId: string;
 }
-
-const STATUS_BADGE: Record<string, { label: string; cls: string }> = {
-  PENDING: {
-    label: "Menunggu Konfirmasi",
-    cls: "bg-[#FEF08A] text-[#111827]",
-  },
-  PROCESSING: {
-    label: "Diproses",
-    cls: "bg-[#E0E7FF] text-[#3730A3]",
-  },
-  SHIPPED: {
-    label: "Dikirim",
-    cls: "bg-[#D1FAE5] text-[#065F46]",
-  },
-  COMPLETED: {
-    label: "Selesai",
-    cls: "bg-[#DCFCE7] text-[#166534]",
-  },
-  CANCELLED: {
-    label: "Dibatalkan",
-    cls: "bg-[#FEE2E2] text-[#991B1B]",
-  },
-};
 
 export function OrdersClient({
   initialOrders,
@@ -98,7 +63,7 @@ export function OrdersClient({
       );
       setNotice(
         `Status pesanan diubah menjadi ${
-          STATUS_BADGE[nextStatus]?.label ?? nextStatus
+          ORDER_STATUS_BADGE[nextStatus]?.label ?? nextStatus
         } dan tersimpan.`
       );
       router.refresh();
@@ -221,7 +186,7 @@ export function OrdersClient({
         </div>
       ) : (
         visibleOrders.map((order) => {
-          const badge = STATUS_BADGE[order.status] ?? {
+          const badge = ORDER_STATUS_BADGE[order.status] ?? {
             label: order.status,
             cls: "bg-gray-100 text-gray-800",
           };
@@ -253,11 +218,22 @@ export function OrdersClient({
                     {order.sellerName} · {order.sellerCity}
                   </p>
                 </div>
-                <span
-                  className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold shrink-0 ${badge.cls}`}
-                >
-                  {badge.label}
-                </span>
+                <div className="flex flex-col items-end gap-1 shrink-0">
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${badge.cls}`}
+                  >
+                    {badge.label}
+                  </span>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[9px] font-bold ${
+                      order.paymentStatus === "PAID"
+                        ? "bg-[var(--color-sage-soft)] text-[#065F46]"
+                        : "bg-[#FEE2E2] text-[#991B1B]"
+                    }`}
+                  >
+                    {order.paymentStatus === "PAID" ? "Lunas ✓" : "Belum Dibayar"}
+                  </span>
+                </div>
               </div>
 
               {order.notes && (
@@ -276,6 +252,16 @@ export function OrdersClient({
               </div>
 
               <div className="flex items-center justify-end gap-1.5 pt-1 flex-wrap">
+                {isBuyer &&
+                  order.paymentStatus !== "PAID" &&
+                  order.status !== "CANCELLED" && (
+                    <Link
+                      href={`/pesanan/${order.id}/bayar`}
+                      className="rounded-full bg-[var(--color-terracotta-hover)] text-white px-3 py-1 text-[11px] font-bold"
+                    >
+                      Bayar Sekarang →
+                    </Link>
+                  )}
                 {order.status === "PENDING" && (
                   <>
                     <button
