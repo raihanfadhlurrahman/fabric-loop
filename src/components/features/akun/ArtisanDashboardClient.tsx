@@ -3,46 +3,14 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  CheckCircle2,
-  ExternalLink,
-  Minus,
-  Package,
-  Pencil,
-  Plus,
-  Scissors,
-  Sparkles,
-  Trash2,
-  Truck,
-  X,
-} from "lucide-react";
-import { formatRupiah } from "@/lib/format";
-import { ImageUploadField } from "@/components/ui/ImageUploadField";
+import { CheckCircle2, ExternalLink, Package, Scissors } from "lucide-react";
+import { ArtisanModals } from "@/components/features/akun/artisan/ArtisanModals";
+import { ArtisanOrdersTab } from "@/components/features/akun/artisan/ArtisanOrdersTab";
+import { ArtisanReworksTab } from "@/components/features/akun/artisan/ArtisanReworksTab";
+import { ArtisanUploadForm } from "@/components/features/akun/artisan/ArtisanUploadForm";
+import type { ArtisanOrderItem, ArtisanReworkItem } from "@/types";
 
-export interface ArtisanReworkItem {
-  id: string;
-  title: string;
-  category: string;
-  styleBadge: string;
-  materials: string;
-  size: string;
-  price: number;
-  stock: number;
-  ecoImpactKg: number;
-  status: string;
-  imageUrl: string;
-}
-
-export interface ArtisanOrderItem {
-  id: string;
-  itemTitle: string;
-  buyerName: string;
-  buyerCity: string;
-  quantity: number;
-  total: number;
-  status: string;
-  notes: string | null;
-}
+export type { ArtisanOrderItem, ArtisanReworkItem };
 
 interface ArtisanDashboardClientProps {
   artisanId: string;
@@ -53,24 +21,6 @@ interface ArtisanDashboardClientProps {
   initialReworks: ArtisanReworkItem[];
   initialOrders: ArtisanOrderItem[];
 }
-
-const CATEGORIES = ["Jaket", "Tas & Tote", "Aksesori", "Pakaian", "Patchwork"];
-const STYLE_BADGES = ["Artisan", "Pilihan", "Playful", "Visual Badge"] as const;
-
-const BADGE_BG: Record<string, string> = {
-  Artisan: "bg-[var(--badge-artisan)]",
-  Pilihan: "bg-[var(--badge-curated)]",
-  Playful: "bg-[var(--badge-playful)]",
-  "Visual Badge": "bg-[var(--badge-visual)]",
-};
-
-const STATUS_STYLE: Record<string, string> = {
-  PENDING: "bg-[#FEF08A] text-[#111827]",
-  PROCESSING: "bg-[#E0E7FF] text-[#3730A3]",
-  SHIPPED: "bg-[#D1FAE5] text-[#065F46]",
-  COMPLETED: "bg-[#DCFCE7] text-[#166534]",
-  CANCELLED: "bg-[#FEE2E2] text-[#991B1B]",
-};
 
 export function ArtisanDashboardClient({
   artisanId,
@@ -90,63 +40,46 @@ export function ArtisanDashboardClient({
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    setReworks(initialReworks);
-  }, [initialReworks]);
-
-  // Upload Form State
-  const [title, setTitle] = useState("");
-  const [category, setCategory] = useState("Jaket");
-  const [styleBadge, setStyleBadge] = useState<string>("Artisan");
-  const [materials, setMaterials] = useState("");
-  const [size, setSize] = useState("All Size");
-  const [price, setPrice] = useState("");
-  const [stock, setStock] = useState("3");
-  const [ecoImpactKg, setEcoImpactKg] = useState("1.8");
-  const [description, setDescription] = useState("");
-  const [imageUrl, setImageUrl] = useState("");
-
-  // Edit & Delete Modals
   const [editTarget, setEditTarget] = useState<ArtisanReworkItem | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ArtisanReworkItem | null>(
     null
   );
 
-  async function handleCreateRework(e: React.FormEvent) {
-    e.preventDefault();
+  useEffect(() => {
+    setReworks(initialReworks);
+  }, [initialReworks]);
+
+  async function handleCreateRework(payload: {
+    title: string;
+    category: string;
+    styleBadge: string;
+    materials: string;
+    size: string;
+    price: string;
+    stock: string;
+    ecoImpactKg: string;
+    description: string;
+    imageUrl: string;
+  }): Promise<boolean> {
     setBusy(true);
     setError(null);
     try {
       const res = await fetch("/api/reworks", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          title,
-          category,
-          styleBadge,
-          materials,
-          size,
-          price,
-          stock,
-          ecoImpactKg,
-          description,
-          imageUrl,
-        }),
+        body: JSON.stringify(payload),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Gagal mengunggah karya.");
 
       setReworks((prev) => [data.rework, ...prev]);
-      setTitle("");
-      setMaterials("");
-      setPrice("");
-      setDescription("");
-      setImageUrl("");
       setTab("karya");
       setNotice(`Karya "${data.rework.title}" berhasil disimpan ke etalase.`);
       router.refresh();
+      return true;
     } catch (err) {
       setError(err instanceof Error ? err.message : "Terjadi kesalahan.");
+      return false;
     } finally {
       setBusy(false);
     }
@@ -251,7 +184,6 @@ export function ArtisanDashboardClient({
 
   return (
     <div className="space-y-4">
-      {/* Artisan Header Card */}
       <section className="rounded-[20px] bg-[var(--color-sunflower)]/50 border-[1.5px] border-[var(--color-ink)] p-4 space-y-3">
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-start gap-3">
@@ -309,7 +241,6 @@ export function ArtisanDashboardClient({
         </div>
       )}
 
-      {/* Pill Tabs */}
       <div className="grid grid-cols-3 rounded-full bg-white p-1 border border-[var(--color-border)]">
         <button
           type="button"
@@ -346,557 +277,40 @@ export function ArtisanDashboardClient({
         </button>
       </div>
 
-      {/* TAB 1: KARYA REWORK */}
       {tab === "karya" && (
-        <section className="space-y-3">
-          {reworks.length === 0 ? (
-            <div className="rounded-[16px] bg-white border border-[var(--color-border)] p-6 text-center space-y-2">
-              <p className="font-bold text-[14px]">Belum ada karya rework</p>
-              <button
-                type="button"
-                onClick={() => setTab("unggah")}
-                className="rounded-full bg-[var(--color-terracotta)] px-4 py-1.5 text-[12px] font-bold"
-              >
-                Unggah Karya Pertama
-              </button>
-            </div>
-          ) : (
-            reworks.map((item) => (
-              <div
-                key={item.id}
-                className="rounded-[16px] bg-white border border-[var(--color-border)] p-3.5 space-y-2.5"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <span
-                      className={`inline-block rounded-full ${
-                        BADGE_BG[item.styleBadge] ?? "bg-[var(--badge-artisan)]"
-                      } px-2.5 py-0.5 text-[10px] font-bold mb-1`}
-                    >
-                      {item.styleBadge} · {item.category}
-                    </span>
-                    <h3 className="font-bold text-[14px]">{item.title}</h3>
-                    <p className="text-[11px] text-[var(--color-ink-muted)]">
-                      Bahan: {item.materials} · Ukuran {item.size}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() =>
-                      patchRework(item.id, {
-                        status: item.status === "ACTIVE" ? "INACTIVE" : "ACTIVE",
-                      })
-                    }
-                    className={`rounded-full px-2.5 py-1 text-[10px] font-bold uppercase ${
-                      item.status === "ACTIVE"
-                        ? "bg-[var(--color-sage-soft)] text-[#065F46]"
-                        : "bg-gray-100 text-gray-600"
-                    }`}
-                  >
-                    {item.status}
-                  </button>
-                </div>
-
-                <div className="flex items-center justify-between pt-2 border-t border-[var(--color-border)] gap-2 flex-wrap">
-                  <div>
-                    <span className="font-bold text-[14px] tabular-nums">
-                      {formatRupiah(item.price)}
-                    </span>
-                    <span className="ml-2 text-[11px] text-[var(--color-verified)] font-semibold">
-                      Saves {item.ecoImpactKg}kg
-                    </span>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <div className="inline-flex items-center rounded-full border border-[var(--color-border)] px-1.5 py-0.5 gap-2">
-                      <button
-                        type="button"
-                        disabled={busy || item.stock <= 0}
-                        onClick={() =>
-                          patchRework(item.id, {
-                            stock: Math.max(0, item.stock - 1),
-                          })
-                        }
-                        className="p-0.5 hover:bg-black/5 rounded-full disabled:opacity-40"
-                        aria-label="Kurangi stok"
-                      >
-                        <Minus className="w-3.5 h-3.5" />
-                      </button>
-                      <span className="text-[12px] font-bold tabular-nums min-w-[32px] text-center">
-                        {item.stock} pcs
-                      </span>
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() =>
-                          patchRework(item.id, { stock: item.stock + 1 })
-                        }
-                        className="p-0.5 hover:bg-black/5 rounded-full disabled:opacity-40"
-                        aria-label="Tambah stok"
-                      >
-                        <Plus className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => setEditTarget(item)}
-                      className="rounded-full border border-[var(--color-border)] hover:border-[var(--color-indigo)] px-2.5 py-1 text-[11px] font-bold inline-flex items-center gap-1"
-                    >
-                      <Pencil className="w-3 h-3" />
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setDeleteTarget(item)}
-                      className="rounded-full border border-[#EF4444]/40 text-[#991B1B] px-2.5 py-1 text-[11px] font-bold inline-flex items-center gap-1"
-                    >
-                      <Trash2 className="w-3 h-3" />
-                      Hapus
-                    </button>
-                  </div>
-                </div>
-              </div>
-            ))
-          )}
-        </section>
+        <ArtisanReworksTab
+          reworks={reworks}
+          busy={busy}
+          onGoUpload={() => setTab("unggah")}
+          onPatchRework={patchRework}
+          onSelectEdit={setEditTarget}
+          onSelectDelete={setDeleteTarget}
+        />
       )}
 
-      {/* TAB 2: UNGGAH PRODUK REWORK */}
       {tab === "unggah" && (
-        <form
-          onSubmit={handleCreateRework}
-          className="rounded-[20px] bg-white border border-[var(--color-border)] p-4 space-y-3"
-        >
-          <div className="flex items-center gap-2">
-            <Sparkles className="w-4.5 h-4.5 text-[var(--color-terracotta-hover)]" />
-            <h3 className="font-display text-[16px] font-bold">
-              Form Unggah Karya Rework
-            </h3>
-          </div>
-
-          <div>
-            <label className="block text-[12px] font-bold mb-1">
-              Nama Produk Rework *
-            </label>
-            <input
-              type="text"
-              required
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="cth: Reworked Patchwork Denim Jacket"
-              className="w-full rounded-[12px] border border-[var(--color-border)] px-3 py-2 text-[13px] focus:outline-none focus:border-[var(--color-indigo)]"
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-2.5">
-            <div>
-              <label className="block text-[12px] font-bold mb-1">
-                Kategori
-              </label>
-              <select
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-                className="w-full rounded-[12px] border border-[var(--color-border)] px-3 py-2 text-[13px] bg-white"
-              >
-                {CATEGORIES.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="block text-[12px] font-bold mb-1">
-                Style Badge
-              </label>
-              <select
-                value={styleBadge}
-                onChange={(e) => setStyleBadge(e.target.value)}
-                className="w-full rounded-[12px] border border-[var(--color-border)] px-3 py-2 text-[13px] bg-white"
-              >
-                {STYLE_BADGES.map((b) => (
-                  <option key={b} value={b}>
-                    {b}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-[12px] font-bold mb-1">
-              Bahan Baku Asal (Transparansi Upcycle) *
-            </label>
-            <input
-              type="text"
-              required
-              value={materials}
-              onChange={(e) => setMaterials(e.target.value)}
-              placeholder="cth: Upcycled Export Denim & Katun Perca"
-              className="w-full rounded-[12px] border border-[var(--color-border)] px-3 py-2 text-[13px]"
-            />
-          </div>
-
-          <div className="grid grid-cols-3 gap-2">
-            <div>
-              <label className="block text-[12px] font-bold mb-1">Ukuran</label>
-              <input
-                type="text"
-                value={size}
-                onChange={(e) => setSize(e.target.value)}
-                className="w-full rounded-[12px] border border-[var(--color-border)] px-3 py-2 text-[13px]"
-              />
-            </div>
-            <div>
-              <label className="block text-[12px] font-bold mb-1">Stok *</label>
-              <input
-                type="number"
-                required
-                min={1}
-                value={stock}
-                onChange={(e) => setStock(e.target.value)}
-                className="w-full rounded-[12px] border border-[var(--color-border)] px-3 py-2 text-[13px]"
-              />
-            </div>
-            <div>
-              <label className="block text-[12px] font-bold mb-1">
-                Eco-Impact (kg)
-              </label>
-              <input
-                type="number"
-                step="0.1"
-                value={ecoImpactKg}
-                onChange={(e) => setEcoImpactKg(e.target.value)}
-                className="w-full rounded-[12px] border border-[var(--color-border)] px-3 py-2 text-[13px]"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-[12px] font-bold mb-1">
-              Harga Jual (Rp) *
-            </label>
-            <input
-              type="number"
-              required
-              value={price}
-              onChange={(e) => setPrice(e.target.value)}
-              placeholder="285000"
-              className="w-full rounded-[12px] border border-[var(--color-border)] px-3 py-2 text-[13px]"
-            />
-          </div>
-
-          <ImageUploadField
-            label="Foto Karya Rework"
-            value={imageUrl}
-            onChange={setImageUrl}
-          />
-
-          <div>
-            <label className="block text-[12px] font-bold mb-1">
-              Deskripsi Karya
-            </label>
-            <textarea
-              rows={2}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Ceritakan proses pengerjaan ulang dan keunikan produk..."
-              className="w-full rounded-[12px] border border-[var(--color-border)] px-3 py-2 text-[13px]"
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={busy}
-            className="w-full rounded-full bg-[var(--color-terracotta-hover)] hover:bg-[var(--color-terracotta)] text-white font-bold text-[14px] py-3 transition disabled:opacity-50"
-          >
-            {busy ? "Menyimpan..." : "Publikasikan Karya Rework"}
-          </button>
-        </form>
+        <ArtisanUploadForm busy={busy} onCreate={handleCreateRework} />
       )}
 
-      {/* TAB 3: ORDER & BIO TOKO */}
       {tab === "pesanan" && (
-        <div className="space-y-4">
-          <section className="space-y-3">
-            {orders.length === 0 ? (
-              <div className="rounded-[16px] bg-white border border-[var(--color-border)] p-6 text-center text-[13px] text-[var(--color-ink-muted)]">
-                Belum ada pesanan karya rework yang masuk.
-              </div>
-            ) : (
-              orders.map((order) => (
-                <div
-                  key={order.id}
-                  className="rounded-[16px] bg-white border border-[var(--color-border)] p-3.5 space-y-2"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <p className="font-bold text-[14px]">{order.itemTitle}</p>
-                      <p className="text-[12px] text-[var(--color-ink-muted)]">
-                        Pembeli: {order.buyerName} ({order.buyerCity}) ·{" "}
-                        {order.quantity} pcs
-                      </p>
-                    </div>
-                    <span
-                      className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
-                        STATUS_STYLE[order.status] ?? "bg-gray-100"
-                      }`}
-                    >
-                      {order.status}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between pt-2 border-t border-[var(--color-border)]">
-                    <span className="font-bold text-[14px] tabular-nums">
-                      {formatRupiah(order.total)}
-                    </span>
-                    <div className="flex items-center gap-1.5">
-                      {order.status === "PENDING" && (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              updateOrderStatus(order.id, "CANCELLED")
-                            }
-                            className="rounded-full border border-[#EF4444]/40 text-[#991B1B] px-3 py-1 text-[11px] font-bold"
-                          >
-                            Tolak
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              updateOrderStatus(order.id, "PROCESSING")
-                            }
-                            className="rounded-full bg-[var(--color-indigo)] text-white px-3 py-1 text-[11px] font-bold"
-                          >
-                            Proses
-                          </button>
-                        </>
-                      )}
-                      {order.status === "PROCESSING" && (
-                        <button
-                          type="button"
-                          onClick={() => updateOrderStatus(order.id, "SHIPPED")}
-                          className="rounded-full bg-[var(--color-mint)] border border-[var(--color-ink)] px-3 py-1 text-[11px] font-bold inline-flex items-center gap-1"
-                        >
-                          <Truck className="w-3.5 h-3.5" />
-                          Kirim
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              ))
-            )}
-          </section>
-
-          <form
-            onSubmit={handleSaveBio}
-            className="rounded-[18px] bg-white border border-[var(--color-border)] p-4 space-y-2.5"
-          >
-            <h3 className="font-display text-[14px] font-bold">
-              Edit Bio Studio Pengrajin
-            </h3>
-            <textarea
-              rows={2}
-              value={bio}
-              onChange={(e) => setBio(e.target.value)}
-              className="w-full rounded-[12px] border border-[var(--color-border)] px-3 py-2 text-[13px]"
-            />
-            <button
-              type="submit"
-              className="rounded-full bg-[var(--color-ink)] text-white px-4 py-1.5 text-[12px] font-bold"
-            >
-              Simpan Bio
-            </button>
-          </form>
-        </div>
+        <ArtisanOrdersTab
+          orders={orders}
+          bio={bio}
+          onBioChange={setBio}
+          onSaveBio={handleSaveBio}
+          onUpdateOrderStatus={updateOrderStatus}
+        />
       )}
 
-      {/* Modal Edit Karya */}
-      {editTarget && (
-        <div className="fixed inset-0 z-50 bg-black/45 flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <form
-            onSubmit={handleSaveEdit}
-            className="w-full max-w-[440px] bg-[var(--color-cream)] rounded-t-[24px] sm:rounded-[24px] p-5 space-y-3 border-t sm:border border-[var(--color-ink)]/15"
-          >
-            <div className="flex items-center justify-between">
-              <h3 className="font-display text-[17px] font-bold">
-                Edit Karya Rework
-              </h3>
-              <button
-                type="button"
-                onClick={() => setEditTarget(null)}
-                className="p-1 rounded-full hover:bg-black/5"
-              >
-                <X className="w-4.5 h-4.5" />
-              </button>
-            </div>
-
-            <div>
-              <label className="block text-[11px] font-bold mb-1">
-                Nama Karya
-              </label>
-              <input
-                type="text"
-                required
-                value={editTarget.title}
-                onChange={(e) =>
-                  setEditTarget({ ...editTarget, title: e.target.value })
-                }
-                className="w-full rounded-[12px] bg-white border border-[var(--color-border)] px-3 py-2 text-[13px]"
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <label className="block text-[11px] font-bold mb-1">
-                  Harga (Rp)
-                </label>
-                <input
-                  type="number"
-                  required
-                  value={editTarget.price}
-                  onChange={(e) =>
-                    setEditTarget({
-                      ...editTarget,
-                      price: Number(e.target.value),
-                    })
-                  }
-                  className="w-full rounded-[12px] bg-white border border-[var(--color-border)] px-3 py-2 text-[13px]"
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] font-bold mb-1">Stok</label>
-                <input
-                  type="number"
-                  required
-                  min={0}
-                  value={editTarget.stock}
-                  onChange={(e) =>
-                    setEditTarget({
-                      ...editTarget,
-                      stock: Number(e.target.value),
-                    })
-                  }
-                  className="w-full rounded-[12px] bg-white border border-[var(--color-border)] px-3 py-2 text-[13px]"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <label className="block text-[11px] font-bold mb-1">
-                  Kategori
-                </label>
-                <select
-                  value={editTarget.category}
-                  onChange={(e) =>
-                    setEditTarget({ ...editTarget, category: e.target.value })
-                  }
-                  className="w-full rounded-[12px] bg-white border border-[var(--color-border)] px-3 py-2 text-[13px]"
-                >
-                  {CATEGORIES.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="block text-[11px] font-bold mb-1">
-                  Ukuran
-                </label>
-                <input
-                  type="text"
-                  value={editTarget.size}
-                  onChange={(e) =>
-                    setEditTarget({ ...editTarget, size: e.target.value })
-                  }
-                  className="w-full rounded-[12px] bg-white border border-[var(--color-border)] px-3 py-2 text-[13px]"
-                />
-              </div>
-            </div>
-
-            <ImageUploadField
-              label="Foto Karya Rework"
-              value={editTarget.imageUrl}
-              onChange={(url) =>
-                setEditTarget({ ...editTarget, imageUrl: url })
-              }
-            />
-
-            <div>
-              <label className="block text-[11px] font-bold mb-1">
-                Bahan Baku Asal
-              </label>
-              <input
-                type="text"
-                required
-                value={editTarget.materials}
-                onChange={(e) =>
-                  setEditTarget({ ...editTarget, materials: e.target.value })
-                }
-                className="w-full rounded-[12px] bg-white border border-[var(--color-border)] px-3 py-2 text-[13px]"
-              />
-            </div>
-
-            <div className="flex gap-2 pt-1">
-              <button
-                type="button"
-                onClick={() => setEditTarget(null)}
-                className="flex-1 rounded-full border border-[var(--color-border)] bg-white py-2 text-[12px] font-bold"
-              >
-                Batal
-              </button>
-              <button
-                type="submit"
-                disabled={busy}
-                className="flex-1 rounded-full bg-[var(--color-indigo)] text-white py-2 text-[12px] font-bold disabled:opacity-50"
-              >
-                {busy ? "Menyimpan..." : "Simpan Perubahan"}
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      {/* Modal Konfirmasi Hapus */}
-      {deleteTarget && (
-        <div className="fixed inset-0 z-50 bg-black/45 flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="w-full max-w-[400px] bg-[var(--color-cream)] rounded-t-[24px] sm:rounded-[24px] p-5 space-y-3 border-t sm:border border-[var(--color-ink)]/15">
-            <h3 className="font-display text-[17px] font-bold">
-              Hapus Karya Rework?
-            </h3>
-            <p className="text-[13px] text-[var(--color-ink-muted)]">
-              Yakin ingin menghapus{" "}
-              <strong className="text-[var(--color-ink)]">
-                {deleteTarget.title}
-              </strong>{" "}
-              secara permanen?
-            </p>
-            <div className="flex gap-2 pt-1">
-              <button
-                type="button"
-                onClick={() => setDeleteTarget(null)}
-                className="flex-1 rounded-full border border-[var(--color-border)] bg-white py-2 text-[12px] font-bold"
-              >
-                Batal
-              </button>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={handleConfirmDelete}
-                className="flex-1 rounded-full bg-[#DC2626] text-white py-2 text-[12px] font-bold disabled:opacity-50"
-              >
-                {busy ? "Menghapus..." : "Ya, Hapus"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ArtisanModals
+        busy={busy}
+        editTarget={editTarget}
+        deleteTarget={deleteTarget}
+        onChangeEditTarget={setEditTarget}
+        onSaveEdit={handleSaveEdit}
+        onCloseDelete={() => setDeleteTarget(null)}
+        onConfirmDelete={handleConfirmDelete}
+      />
     </div>
   );
 }
