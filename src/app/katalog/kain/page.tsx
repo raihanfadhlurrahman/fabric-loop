@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { prisma } from "@/lib/prisma";
+import { FABRIC_FILTER_CHIPS } from "@/constants/marketplace";
+import { getFilteredFabrics } from "@/services/catalog.service";
 import { TopAppBar } from "@/components/layout/TopAppBar";
 import { BottomNavBar } from "@/components/layout/BottomNavBar";
 import { ScrapFabricCard } from "@/components/features/marketplace/ScrapFabricCard";
@@ -7,51 +8,13 @@ import { CatalogSearchBar } from "@/components/features/marketplace/CatalogSearc
 
 export const dynamic = "force-dynamic";
 
-const FILTER_CHIPS = [
-  "Semua",
-  "Indigo Denim",
-  "Sage Green",
-  "Katun",
-  "Linen",
-  "Grade A - Export",
-  "Tasikmalaya",
-  "Jakarta",
-];
-
 export default async function ScrapFabricCatalogPage({
   searchParams,
 }: {
   searchParams: Promise<{ q?: string; filter?: string }>;
 }) {
   const { q = "", filter = "Semua" } = await searchParams;
-
-  const allFabrics = await prisma.fabricListing.findMany({
-    where: { status: "ACTIVE" },
-    include: {
-      seller: {
-        select: { id: true, name: true, city: true, phone: true, isVerified: true },
-      },
-    },
-    orderBy: { createdAt: "desc" },
-  });
-
-  const filtered = allFabrics.filter((item) => {
-    const matchesQuery =
-      !q ||
-      item.title.toLowerCase().includes(q.toLowerCase()) ||
-      item.fabricType.toLowerCase().includes(q.toLowerCase()) ||
-      item.color.toLowerCase().includes(q.toLowerCase()) ||
-      item.city.toLowerCase().includes(q.toLowerCase());
-
-    const matchesChip =
-      filter === "Semua" ||
-      item.color.toLowerCase().includes(filter.toLowerCase()) ||
-      item.fabricType.toLowerCase().includes(filter.toLowerCase()) ||
-      item.grade.toLowerCase().includes(filter.toLowerCase()) ||
-      item.city.toLowerCase().includes(filter.toLowerCase());
-
-    return matchesQuery && matchesChip;
-  });
+  const filtered = await getFilteredFabrics(q, filter);
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -67,7 +30,7 @@ export default async function ScrapFabricCatalogPage({
 
       {/* Horizontal Filter Chips */}
       <div className="px-4 pt-3 pb-2 flex items-center gap-2 overflow-x-auto no-scrollbar">
-        {FILTER_CHIPS.map((chip) => {
+        {FABRIC_FILTER_CHIPS.map((chip) => {
           const isActive = filter === chip;
           const href =
             chip === "Semua"

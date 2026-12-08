@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { CheckCircle2, MapPin, Scissors, Sparkles } from "lucide-react";
-import { prisma } from "@/lib/prisma";
+import { getArtisanProfileById } from "@/services/community.service";
 import { TopAppBar } from "@/components/layout/TopAppBar";
 import { BottomNavBar } from "@/components/layout/BottomNavBar";
 import { ReworkedProductCard } from "@/components/features/marketplace/ReworkedProductCard";
@@ -13,26 +13,7 @@ export default async function ArtisanProfilePage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-
-  const artisan = await prisma.user.findUnique({
-    where: { id },
-    select: {
-      id: true,
-      name: true,
-      city: true,
-      bio: true,
-      isVerified: true,
-      reworkProducts: {
-        where: { status: "ACTIVE" },
-        include: {
-          artisan: {
-            select: { id: true, name: true, city: true, phone: true, isVerified: true },
-          },
-        },
-        orderBy: { createdAt: "desc" },
-      },
-    },
-  });
+  const artisan = await getArtisanProfileById(id);
 
   if (!artisan) notFound();
 
@@ -46,7 +27,6 @@ export default async function ArtisanProfilePage({
       <TopAppBar variant="detail" title={artisan.name} />
 
       <main className="px-4 pb-24 space-y-5 flex-1">
-        {/* Artisan Studio Header */}
         <section className="rounded-[20px] bg-[var(--color-sunflower)]/45 border-[1.5px] border-[var(--color-ink)] p-4 space-y-3">
           <div className="flex items-start gap-3">
             <div className="w-13 h-13 rounded-full bg-[var(--badge-artisan)] border-[1.5px] border-[var(--color-ink)] flex items-center justify-center shrink-0">
@@ -93,7 +73,6 @@ export default async function ArtisanProfilePage({
           </div>
         </section>
 
-        {/* Artisan Catalog Grid */}
         <section className="space-y-3">
           <h3 className="font-display text-[16px] font-bold">
             Etalase Karya Rework

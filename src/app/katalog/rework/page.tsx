@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { prisma } from "@/lib/prisma";
+import { REWORK_CATEGORIES } from "@/constants/marketplace";
+import { getFilteredReworks } from "@/services/catalog.service";
 import { TopAppBar } from "@/components/layout/TopAppBar";
 import { BottomNavBar } from "@/components/layout/BottomNavBar";
 import { ReworkedProductCard } from "@/components/features/marketplace/ReworkedProductCard";
@@ -7,45 +8,13 @@ import { CatalogSearchBar } from "@/components/features/marketplace/CatalogSearc
 
 export const dynamic = "force-dynamic";
 
-const CATEGORIES = [
-  "Semua",
-  "Jaket",
-  "Tas & Tote",
-  "Aksesori",
-  "Pakaian",
-  "Patchwork",
-];
-
 export default async function ReworkedCatalogPage({
   searchParams,
 }: {
   searchParams: Promise<{ q?: string; category?: string }>;
 }) {
   const { q = "", category = "Semua" } = await searchParams;
-
-  const allReworks = await prisma.reworkProduct.findMany({
-    where: { status: "ACTIVE" },
-    include: {
-      artisan: {
-        select: { id: true, name: true, city: true, phone: true, isVerified: true },
-      },
-    },
-    orderBy: { createdAt: "desc" },
-  });
-
-  const filtered = allReworks.filter((item) => {
-    const matchesQuery =
-      !q ||
-      item.title.toLowerCase().includes(q.toLowerCase()) ||
-      item.category.toLowerCase().includes(q.toLowerCase()) ||
-      item.artisan.name.toLowerCase().includes(q.toLowerCase());
-
-    const matchesCategory =
-      category === "Semua" ||
-      item.category.toLowerCase() === category.toLowerCase();
-
-    return matchesQuery && matchesCategory;
-  });
+  const filtered = await getFilteredReworks(q, category);
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -59,7 +28,7 @@ export default async function ReworkedCatalogPage({
         />
       </div>
 
-      {/* B2C / Rework Mode Sub-bar */}
+      {/* Mode Sub-bar */}
       <div className="px-4 pt-3 pb-2 flex items-center justify-between">
         <span className="text-[13px] font-bold text-[var(--color-ink)]">
           Etalase Karya Rework
@@ -74,7 +43,7 @@ export default async function ReworkedCatalogPage({
 
       {/* Category Pills */}
       <div className="px-4 pb-3 flex items-center gap-2 overflow-x-auto no-scrollbar">
-        {CATEGORIES.map((cat) => {
+        {REWORK_CATEGORIES.map((cat) => {
           const isActive = category === cat;
           const href =
             cat === "Semua"

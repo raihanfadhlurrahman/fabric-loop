@@ -1,6 +1,6 @@
-import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/session";
 import { ROLE_META } from "@/constants/account";
+import { getArtisanDashboardData } from "@/services/dashboard.service";
 import { TopAppBar } from "@/components/layout/TopAppBar";
 import { BottomNavBar } from "@/components/layout/BottomNavBar";
 import { RoleAccessGuard } from "@/components/features/akun/RoleAccessGuard";
@@ -29,19 +29,7 @@ export default async function ArtisanDashboardPage() {
     );
   }
 
-  const [reworks, orders] = await Promise.all([
-    prisma.reworkProduct.findMany({
-      where: { artisanId: sessionUser.id },
-      orderBy: { createdAt: "desc" },
-    }),
-    prisma.order.findMany({
-      where: { sellerId: sessionUser.id, marketplaceType: "B2C" },
-      include: {
-        reworkProduct: { select: { title: true } },
-      },
-      orderBy: { createdAt: "desc" },
-    }),
-  ]);
+  const { reworks, orders } = await getArtisanDashboardData(sessionUser.id);
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -57,29 +45,8 @@ export default async function ArtisanDashboardPage() {
             "Studio upcycle lokal yang mengolah kain sisa menjadi produk fashion bernilai tambah."
           }
           isVerified={sessionUser.isVerified}
-          initialReworks={reworks.map((r) => ({
-            id: r.id,
-            title: r.title,
-            category: r.category,
-            styleBadge: r.styleBadge,
-            materials: r.materials,
-            size: r.size,
-            price: r.price,
-            stock: r.stock,
-            ecoImpactKg: r.ecoImpactKg,
-            status: r.status,
-            imageUrl: r.imageUrl,
-          }))}
-          initialOrders={orders.map((o) => ({
-            id: o.id,
-            itemTitle: o.reworkProduct?.title ?? "Produk Rework",
-            buyerName: o.buyerName ?? "Konsumen",
-            buyerCity: o.buyerCity ?? "Jakarta",
-            quantity: o.quantity,
-            total: o.total,
-            status: o.status,
-            notes: o.notes,
-          }))}
+          initialReworks={reworks}
+          initialOrders={orders}
         />
       </main>
 

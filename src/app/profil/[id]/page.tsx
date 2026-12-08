@@ -8,7 +8,7 @@ import {
   Sparkles,
   Star,
 } from "lucide-react";
-import { prisma } from "@/lib/prisma";
+import { getPublicProfileById } from "@/services/community.service";
 import { TopAppBar } from "@/components/layout/TopAppBar";
 import { BottomNavBar } from "@/components/layout/BottomNavBar";
 import { ScrapFabricCard } from "@/components/features/marketplace/ScrapFabricCard";
@@ -46,67 +46,7 @@ export default async function PublicProfilePage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-
-  const user = await prisma.user.findUnique({
-    where: { id },
-    select: {
-      id: true,
-      name: true,
-      role: true,
-      city: true,
-      bio: true,
-      isVerified: true,
-      createdAt: true,
-      fabricListings: {
-        where: { status: "ACTIVE" },
-        include: {
-          seller: {
-            select: {
-              id: true,
-              name: true,
-              city: true,
-              phone: true,
-              isVerified: true,
-            },
-          },
-        },
-        orderBy: { createdAt: "desc" },
-      },
-      reworkProducts: {
-        where: { status: "ACTIVE" },
-        include: {
-          artisan: {
-            select: {
-              id: true,
-              name: true,
-              city: true,
-              phone: true,
-              isVerified: true,
-            },
-          },
-        },
-        orderBy: { createdAt: "desc" },
-      },
-      reviews: {
-        include: {
-          order: {
-            select: {
-              marketplaceType: true,
-              fabricListing: { select: { title: true } },
-              reworkProduct: { select: { title: true } },
-            },
-          },
-        },
-        orderBy: { createdAt: "desc" },
-        take: 10,
-      },
-      _count: {
-        select: {
-          ordersAsBuyer: true,
-        },
-      },
-    },
-  });
+  const user = await getPublicProfileById(id);
 
   if (!user || user.role === "ADMIN") notFound();
 
@@ -123,7 +63,6 @@ export default async function PublicProfilePage({
       <TopAppBar variant="detail" title={user.name} />
 
       <main className="px-4 md:px-6 pb-24 space-y-5 flex-1">
-        {/* Profile Header */}
         <section
           className={`rounded-[20px] ${meta.headerBg} border-[1.5px] border-[var(--color-ink)] p-4 space-y-3`}
         >
@@ -203,7 +142,6 @@ export default async function PublicProfilePage({
           </div>
         </section>
 
-        {/* Role-Specific Public Content */}
         {user.role === "SUPPLIER" && (
           <section className="space-y-3">
             <h3 className="font-display text-[16px] font-bold">

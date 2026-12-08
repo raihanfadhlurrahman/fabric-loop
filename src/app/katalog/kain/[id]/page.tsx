@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { CheckCircle2, MapPin } from "lucide-react";
-import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/session";
+import { getFabricById } from "@/services/catalog.service";
 import { formatRupiah } from "@/lib/format";
 import { TopAppBar } from "@/components/layout/TopAppBar";
 import { EcoImpactBadge } from "@/components/ui/EcoImpactBadge";
@@ -16,16 +16,8 @@ export default async function ScrapFabricDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-
   const [item, sessionUser] = await Promise.all([
-    prisma.fabricListing.findUnique({
-      where: { id },
-      include: {
-        seller: {
-          select: { id: true, name: true, city: true, phone: true, isVerified: true },
-        },
-      },
-    }),
+    getFabricById(id),
     getSessionUser(),
   ]);
 
@@ -36,7 +28,6 @@ export default async function ScrapFabricDetailPage({
       <TopAppBar variant="detail" title={item.title} />
 
       <main className="px-4 pb-24 space-y-5 flex-1">
-        {/* Hero Image */}
         <div className="relative aspect-square w-full overflow-hidden rounded-[22px] bg-[var(--color-sage-soft)] border border-[var(--color-border)]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -49,7 +40,6 @@ export default async function ScrapFabricDetailPage({
           </span>
         </div>
 
-        {/* Summary Header + Eco-Impact Badge */}
         <div className="flex items-start justify-between gap-3">
           <div className="space-y-1">
             <h2 className="font-display text-[24px] font-semibold leading-tight text-[var(--color-ink)]">
@@ -70,7 +60,6 @@ export default async function ScrapFabricDetailPage({
           />
         </div>
 
-        {/* Specifications */}
         <section className="space-y-2">
           <h3 className="text-[14px] font-bold text-[var(--color-ink)]">
             Specifications
@@ -91,17 +80,21 @@ export default async function ScrapFabricDetailPage({
               </div>
             )}
             <div className="flex justify-between px-3.5 py-2.5">
+              <span className="text-[var(--color-ink-muted)]">Kondisi / Grade</span>
+              <span className="font-semibold">{item.grade}</span>
+            </div>
+            <div className="flex justify-between px-3.5 py-2.5">
               <span className="text-[var(--color-ink-muted)]">Stok Tersedia</span>
               <span className="font-semibold">
                 {item.stock} {item.unit}
               </span>
             </div>
             {item.defectNote && (
-              <div className="px-3.5 py-2.5 space-y-0.5">
+              <div className="px-3.5 py-2.5 space-y-1">
                 <span className="text-[var(--color-ink-muted)] block">
-                  Catatan Kondisi
+                  Catatan Material
                 </span>
-                <span className="font-medium text-[var(--color-ink)]">
+                <span className="font-medium text-[var(--color-ink)] block">
                   {item.defectNote}
                 </span>
               </div>
@@ -109,7 +102,6 @@ export default async function ScrapFabricDetailPage({
           </div>
         </section>
 
-        {/* Supplier Identity Card */}
         <section className="rounded-[16px] bg-white border border-[var(--color-border)] p-3.5 flex items-center justify-between">
           <div>
             <div className="flex items-center gap-1.5">
@@ -129,7 +121,6 @@ export default async function ScrapFabricDetailPage({
           </span>
         </section>
 
-        {/* Quantity Stepper + In-App Order */}
         <InAppOrderBox
           marketplaceType="B2B"
           itemId={item.id}

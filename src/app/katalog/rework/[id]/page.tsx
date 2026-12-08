@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CheckCircle2, MapPin } from "lucide-react";
-import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/session";
+import { getReworkById } from "@/services/catalog.service";
 import { formatRupiah } from "@/lib/format";
 import { TopAppBar } from "@/components/layout/TopAppBar";
 import { EcoImpactBadge } from "@/components/ui/EcoImpactBadge";
@@ -11,22 +11,14 @@ import { BottomNavBar } from "@/components/layout/BottomNavBar";
 
 export const dynamic = "force-dynamic";
 
-export default async function ReworkProductDetailPage({
+export default async function ReworkedProductDetailPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-
   const [item, sessionUser] = await Promise.all([
-    prisma.reworkProduct.findUnique({
-      where: { id },
-      include: {
-        artisan: {
-          select: { id: true, name: true, city: true, phone: true, isVerified: true },
-        },
-      },
-    }),
+    getReworkById(id),
     getSessionUser(),
   ]);
 
@@ -37,7 +29,6 @@ export default async function ReworkProductDetailPage({
       <TopAppBar variant="detail" title={item.title} />
 
       <main className="px-4 pb-24 space-y-5 flex-1">
-        {/* Hero Image */}
         <div className="relative aspect-square w-full overflow-hidden rounded-[22px] bg-[var(--badge-curated)] border border-[var(--color-border)]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -50,14 +41,13 @@ export default async function ReworkProductDetailPage({
           </span>
         </div>
 
-        {/* Summary Header + Eco-Impact Badge */}
         <div className="flex items-start justify-between gap-3">
           <div className="space-y-1">
             <h2 className="font-display text-[24px] font-semibold leading-tight text-[var(--color-ink)]">
               {item.title}
             </h2>
-            <p className="text-[14px] text-[var(--color-ink-muted)]">
-              by {item.artisan.name} · {item.size}
+            <p className="text-[13px] text-[var(--color-ink-muted)]">
+              by <span className="font-semibold">{item.artisan.name}</span>
             </p>
             <p className="text-[18px] font-bold text-[var(--color-ink)] tabular-nums pt-0.5">
               {formatRupiah(item.price)}
@@ -75,7 +65,6 @@ export default async function ReworkProductDetailPage({
           {item.description}
         </p>
 
-        {/* Specifications */}
         <section className="space-y-2">
           <h3 className="text-[14px] font-bold text-[var(--color-ink)]">
             Detail Karya
@@ -98,7 +87,6 @@ export default async function ReworkProductDetailPage({
           </div>
         </section>
 
-        {/* Artisan Identity Card */}
         <section className="rounded-[16px] bg-white border border-[var(--color-border)] p-3.5 flex items-center justify-between">
           <div>
             <div className="flex items-center gap-1.5">

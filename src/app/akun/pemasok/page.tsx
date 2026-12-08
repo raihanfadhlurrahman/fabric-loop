@@ -1,6 +1,6 @@
-import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/session";
 import { ROLE_META } from "@/constants/account";
+import { getSupplierDashboardData } from "@/services/dashboard.service";
 import { TopAppBar } from "@/components/layout/TopAppBar";
 import { BottomNavBar } from "@/components/layout/BottomNavBar";
 import { RoleAccessGuard } from "@/components/features/akun/RoleAccessGuard";
@@ -29,19 +29,7 @@ export default async function SupplierDashboardPage() {
     );
   }
 
-  const [fabrics, orders] = await Promise.all([
-    prisma.fabricListing.findMany({
-      where: { sellerId: sessionUser.id },
-      orderBy: { createdAt: "desc" },
-    }),
-    prisma.order.findMany({
-      where: { sellerId: sessionUser.id, marketplaceType: "B2B" },
-      include: {
-        fabricListing: { select: { title: true, unit: true } },
-      },
-      orderBy: { createdAt: "desc" },
-    }),
-  ]);
+  const { fabrics, orders } = await getSupplierDashboardData(sessionUser.id);
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -52,32 +40,8 @@ export default async function SupplierDashboardPage() {
           supplierName={sessionUser.name}
           supplierCity={sessionUser.city}
           isVerified={sessionUser.isVerified}
-          initialFabrics={fabrics.map((f) => ({
-            id: f.id,
-            title: f.title,
-            fabricType: f.fabricType,
-            composition: f.composition,
-            color: f.color,
-            grade: f.grade,
-            defectNote: f.defectNote,
-            price: f.price,
-            unit: f.unit,
-            stock: f.stock,
-            city: f.city,
-            status: f.status,
-            imageUrl: f.imageUrl,
-          }))}
-          initialOrders={orders.map((o) => ({
-            id: o.id,
-            itemTitle: o.fabricListing?.title ?? "Lot Kain Sisa",
-            buyerName: o.buyerName ?? "Pengrajin",
-            buyerCity: o.buyerCity ?? "Yogyakarta",
-            quantity: o.quantity,
-            unit: o.fabricListing?.unit ?? "kg",
-            total: o.total,
-            status: o.status,
-            notes: o.notes,
-          }))}
+          initialFabrics={fabrics}
+          initialOrders={orders}
         />
       </main>
 
