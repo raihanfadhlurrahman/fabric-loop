@@ -5,7 +5,7 @@ export const ROLE_META: Record<
   { label: string; shortDesc: string; badgeBg: string; icon: typeof Factory }
 > = {
   SUPPLIER: {
-    label: "Pemasok (B2B)",
+    label: "Pemasok Kain",
     shortDesc: "Pabrik / konveksi penyedia kain sisa",
     badgeBg: "bg-[var(--color-sage-soft)]",
     icon: Factory,

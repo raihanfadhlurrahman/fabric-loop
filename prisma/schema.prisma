@@ -105,6 +105,10 @@ model Order {
   shippingFee     Int            @default(0)
   total           Int
   status          String         @default("PENDING") // PENDING | PROCESSING | SHIPPED | COMPLETED | CANCELLED
+  paymentStatus   String         @default("UNPAID") // UNPAID | PAID | EXPIRED | REFUNDED
+  paymentMethod   String?        // QRIS | VA_BCA | VA_MANDIRI | VA_BRI | GOPAY | OVO
+  paymentRef      String?        // Nomor invoice / kode VA / referensi gateway
+  paidAt          DateTime?
   trackingNumber  String?
   notes           String?
   createdAt       DateTime       @default(now())
